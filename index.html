@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kana Trainer</title>
+<style>
+  body { margin:0; font-family:sans-serif; background:#f5f5f5; color:#111; display:flex; flex-direction:column; align-items:center; }
+  .header { width:100%; display:flex; justify-content:space-between; padding:10px; box-sizing:border-box; }
+  button { padding:10px 14px; margin:5px; border:none; border-radius:8px; cursor:pointer; font-weight:600; }
+  .kana { font-size:120px; margin:30px 0; }
+  .romaji { font-size:24px; margin-bottom:20px; }
+  #drawCanvas { border:1px solid #ccc; border-radius:12px; background:#fff; touch-action:none; }
+  .dark-mode { background:#111; color:#f5f5f5; }
+  .dark-mode #drawCanvas { background:#222; border-color:#555; }
+  .btn-toggle { background:#555; color:#fff; }
+  .btn-action { background:#111; color:#fff; }
+</style>
+</head>
+<body>
+<div class="header">
+  <div>
+    <button id="hiraganaBtn" class="btn-action">Hiragana</button>
+    <button id="katakanaBtn" class="btn-action">Katakana</button>
+  </div>
+  <button id="modeBtn" class="btn-toggle">🌗 Mode Sombre</button>
+</div>
+<div class="kana" id="kanaChar">あ</div>
+<div class="romaji" id="kanaRomaji">a</div>
+<button id="nextBtn" class="btn-action">Suivant</button>
+<canvas id="drawCanvas" width="300" height="300"></canvas>
+<button id="clearBtn" class="btn-action">Effacer</button>
+<script>
+const HIRAGANA = [
+  {char:'あ', romaji:'a'}, {char:'い', romaji:'i'}, {char:'う', romaji:'u'}, {char:'え', romaji:'e'}, {char:'お', romaji:'o'},
+  {char:'か', romaji:'ka'}, {char:'き', romaji:'ki'}, {char:'く', romaji:'ku'}, {char:'け', romaji:'ke'}, {char:'こ', romaji:'ko'}
+];
+const KATAKANA = [
+  {char:'ア', romaji:'a'}, {char:'イ', romaji:'i'}, {char:'ウ', romaji:'u'}, {char:'エ', romaji:'e'}, {char:'オ', romaji:'o'},
+  {char:'カ', romaji:'ka'}, {char:'キ', romaji:'ki'}, {char:'ク', romaji:'ku'}, {char:'ケ', romaji:'ke'}, {char:'コ', romaji:'ko'}
+];
+let pool = HIRAGANA;
+let current = pool[0];
+const kanaChar = document.getElementById('kanaChar');
+const kanaRomaji = document.getElementById('kanaRomaji');
+const nextBtn = document.getElementById('nextBtn');
+const hiraganaBtn = document.getElementById('hiraganaBtn');
+const katakanaBtn = document.getElementById('katakanaBtn');
+const modeBtn = document.getElementById('modeBtn');
+let darkMode = false;
+
+function randomKana() {
+  const idx = Math.floor(Math.random()*pool.length);
+  current = pool[idx];
+  kanaChar.textContent = current.char;
+  kanaRomaji.textContent = current.romaji;
+  speakKana(current.char);
+  clearCanvas();
+}
+
+hiraganaBtn.onclick = ()=>{ pool=HIRAGANA; randomKana(); };
+katakanaBtn.onclick = ()=>{ pool=KATAKANA; randomKana(); };
+nextBtn.onclick = randomKana;
+modeBtn.onclick = ()=>{
+  darkMode = !darkMode;
+  document.body.className = darkMode?'dark-mode':'';
+};
+
+function speakKana(k){
+  if(!window.speechSynthesis) return;
+  const utter = new SpeechSynthesisUtterance(k);
+  utter.lang='ja-JP';
+  window.speechSynthesis.cancel();
+  window.speechSynthesis.speak(utter);
+}
+
+// Canvas drawing
+const canvas = document.getElementById('drawCanvas');
+const ctx = canvas.getContext('2d');
+ctx.lineCap='round'; ctx.lineJoin='round'; ctx.lineWidth=15;
+let drawing=false;
+canvas.addEventListener('mousedown',e=>{drawing=true; ctx.beginPath(); ctx.moveTo(e.offsetX,e.offsetY);});
+canvas.addEventListener('mousemove',e=>{if(drawing){ctx.lineTo(e.offsetX,e.offsetY); ctx.stroke();}});
+canvas.addEventListener('mouseup',e=>{drawing=false;});
+canvas.addEventListener('mouseleave',e=>{drawing=false;});
+canvas.addEventListener('touchstart',e=>{drawing=true; const rect=canvas.getBoundingClientRect(); ctx.beginPath(); ctx.moveTo(e.touches[0].clientX-rect.left,e.touches[0].clientY-rect.top); e.preventDefault();});
+canvas.addEventListener('touchmove',e=>{if(drawing){const rect=canvas.getBoundingClientRect(); ctx.lineTo(e.touches[0].clientX-rect.left,e.touches[0].clientY-rect.top); ctx.stroke();} e.preventDefault();});
+canvas.addEventListener('touchend',e=>{drawing=false;e.preventDefault();});
+const clearBtn=document.getElementById('clearBtn');
+function clearCanvas(){ctx.clearRect(0,0,canvas.width,canvas.height);}
+clearBtn.onclick=clearCanvas;
+
+randomKana();
+</script>
+</body>
+</html>
